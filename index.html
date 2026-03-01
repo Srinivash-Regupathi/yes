@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Srinivash Regupathi</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #05080f;
+  --gold: #c9a84c;
+  --gold2: #e8c97a;
+  --gold3: rgba(201,168,76,0.12);
+  --white: #f0ebe0;
+  --muted: rgba(240,235,224,0.45);
+  --dim: rgba(240,235,224,0.18);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: auto; }
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* CURSOR */
+#cursor {
+  position: fixed; width: 8px; height: 8px;
+  background: var(--gold); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: width .3s, height .3s;
+  mix-blend-mode: screen;
+}
+#cursor-ring {
+  position: fixed; width: 36px; height: 36px;
+  border: 1px solid rgba(201,168,76,.5); border-radius: 50%;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: width .3s, height .3s, opacity .3s;
+}
+
+/* LOADER */
+#loader {
+  position: fixed; inset: 0; background: var(--bg);
+  z-index: 9000; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  transition: opacity .9s ease, visibility .9s;
+}
+#loader.gone { opacity: 0; visibility: hidden; }
+.loader-name {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 400; color: var(--gold);
+}
+.loader-name span {
+  display: inline-block; opacity: 0; transform: translateY(40px);
+  animation: charUp .5s forwards;
+}
+.loader-sub {
+  font-size: .7rem; letter-spacing: .35em; text-transform: uppercase;
+  color: var(--muted); margin-top: 1rem;
+  opacity: 0; animation: fadeIn .5s 1.6s forwards;
+}
+.loader-bar-wrap {
+  width: 180px; height: 1px; background: rgba(201,168,76,.2);
+  margin-top: 2.5rem; overflow: hidden;
+  opacity: 0; animation: fadeIn .3s .4s forwards;
+}
+.loader-bar { height: 100%; background: var(--gold); width: 0; animation: loadBar 1.8s .4s ease forwards; }
+
+/* PROGRESS */
+#progress {
+  position: fixed; top: 0; left: 0; height: 2px; z-index: 200;
+  background: linear-gradient(to right, var(--gold), var(--gold2));
+  width: 0%; transition: width .1s linear; pointer-events: none;
+}
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1.6rem 5rem;
+  opacity: 0; animation: fadeIn .6s 2.6s forwards;
+}
+nav::before {
+  content: ''; position: absolute; inset: 0;
+  backdrop-filter: blur(20px); background: rgba(5,8,15,.65);
+  opacity: 0; transition: opacity .4s; z-index: -1;
+}
+nav.scrolled::before { opacity: 1; }
+.nav-logo { font-family: 'Playfair Display', serif; font-size: 1rem; color: var(--gold); letter-spacing: .04em; }
+.nav-links { display: flex; gap: 3rem; list-style: none; }
+.nav-links a {
+  color: var(--muted); text-decoration: none;
+  font-size: .7rem; letter-spacing: .2em; text-transform: uppercase;
+  position: relative; transition: color .3s;
+}
+.nav-links a::before {
+  content: ''; position: absolute; bottom: -3px; left: 50%; right: 50%;
+  height: 1px; background: var(--gold); transition: left .3s, right .3s;
+}
+.nav-links a:hover { color: var(--white); }
+.nav-links a:hover::before { left: 0; right: 0; }
+
+/* CANVAS */
+#bg-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+/* HERO */
+#hero {
+  position: relative; z-index: 1; height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  text-align: center; overflow: hidden;
+}
+.hero-bg-word {
+  position: absolute;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(10rem, 22vw, 24rem); font-weight: 700;
+  color: rgba(201,168,76,.028); white-space: nowrap;
+  user-select: none; pointer-events: none;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+  letter-spacing: -.02em; will-change: transform;
+}
+.hero-content { position: relative; z-index: 2; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: .6rem;
+  padding: .42rem 1.2rem; border: 1px solid rgba(201,168,76,.3);
+  border-radius: 100px; font-size: .65rem; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--gold); margin-bottom: 2.5rem;
+  background: rgba(201,168,76,.06);
+  opacity: 0; animation: fadeUp .7s 2.4s forwards;
+}
+.tag-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); animation: pulse 2s infinite; }
+.hero-name {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(4rem, 8vw, 9rem); font-weight: 400; line-height: 1;
+  margin-bottom: 1.5rem; overflow: hidden;
+}
+.hero-line {
+  display: block; transform: translateY(110%);
+  animation: slideUp .9s cubic-bezier(.16,1,.3,1) forwards;
+}
+.hero-line:nth-child(1) { animation-delay: 2.5s; }
+.hero-line:nth-child(2) { animation-delay: 2.7s; font-style: italic; color: var(--gold2); }
+.hero-sub {
+  font-size: .95rem; color: var(--muted); letter-spacing: .06em;
+  margin-bottom: 3.5rem; opacity: 0; animation: fadeIn .6s 2.9s forwards;
+}
+.hero-stats {
+  display: flex; justify-content: center; gap: 4rem;
+  opacity: 0; animation: fadeUp .7s 3.1s forwards;
+}
+.hstat { text-align: center; position: relative; }
+.hstat + .hstat::before {
+  content: ''; position: absolute; left: -2rem; top: 20%; bottom: 20%;
+  width: 1px; background: rgba(201,168,76,.2);
+}
+.hstat-n {
+  font-family: 'Playfair Display', serif; font-size: 2.8rem; font-weight: 400;
+  color: var(--gold); line-height: 1; display: block;
+}
+.hstat-l { font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: .3rem; }
+.scroll-hint {
+  position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  color: var(--dim); font-size: .62rem; letter-spacing: .2em; text-transform: uppercase;
+  animation: float 2s ease-in-out infinite, fadeIn .5s 3.5s both;
+  opacity: 0;
+}
+.scroll-line {
+  width: 1px; height: 36px;
+  background: linear-gradient(to bottom, var(--gold), transparent);
+  animation: scrollDrop 1.5s ease-in-out infinite;
+}
+
+/* SECTION SHELL */
+.sw { position: relative; z-index: 1; padding: 10rem 5rem; max-width: 1300px; margin: 0 auto; }
+
+.s-label {
+  font-size: .65rem; letter-spacing: .4em; text-transform: uppercase; color: var(--gold);
+  margin-bottom: 1rem; opacity: 0; transform: translateX(-20px);
+  transition: opacity .6s, transform .6s;
+}
+.s-label.vis { opacity: 1; transform: translateX(0); }
+
+.s-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 5vw, 5.5rem); font-weight: 400;
+  line-height: 1.1; margin-bottom: 1rem; overflow: hidden;
+}
+.s-title .tl {
+  display: block; transform: translateY(105%);
+  transition: transform .9s cubic-bezier(.16,1,.3,1);
+}
+.s-title.vis .tl { transform: translateY(0); }
+.s-title.vis .tl:nth-child(2) { transition-delay: .12s; }
+
+.s-rule {
+  width: 0; height: 1px; margin-bottom: 4rem;
+  background: linear-gradient(to right, var(--gold), transparent);
+  transition: width 1s ease .3s;
+}
+.s-rule.vis { width: 80px; }
+
+/* ABOUT */
+.about-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 6rem; align-items: start; }
+.about-lead {
+  font-family: 'Playfair Display', serif; font-size: 1.45rem; font-weight: 400;
+  line-height: 1.65; margin-bottom: 1.8rem;
+  opacity: 0; transform: translateY(24px);
+  transition: opacity .8s, transform .8s;
+}
+.about-lead.vis { opacity: 1; transform: translateY(0); }
+.about-body {
+  font-size: .93rem; line-height: 1.88; color: var(--muted); margin-bottom: 2.5rem;
+  opacity: 0; transform: translateY(24px);
+  transition: opacity .8s .15s, transform .8s .15s;
+}
+.about-body.vis { opacity: 1; transform: translateY(0); }
+
+.tags-wrap { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tag {
+  padding: .38rem .9rem; border: 1px solid rgba(201,168,76,.2);
+  font-size: .68rem; letter-spacing: .06em; color: var(--gold2);
+  background: var(--gold3); transition: all .25s;
+  opacity: 0; transform: scale(.9); cursor: default;
+}
+.tag.vis { opacity: 1; transform: scale(1); }
+.tag:hover { background: rgba(201,168,76,.22); border-color: var(--gold); transform: translateY(-2px); }
+
+.achieve-list { display: flex; flex-direction: column; gap: 1.1rem; }
+.ach {
+  display: flex; gap: 1.2rem; padding: 1.4rem 1.6rem;
+  background: rgba(255,255,255,.025); border: 1px solid rgba(201,168,76,.08);
+  border-left: 2px solid var(--gold); position: relative; overflow: hidden;
+  opacity: 0; transform: translateX(20px);
+  transition: opacity .6s, transform .6s; cursor: default;
+}
+.ach::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to right, rgba(201,168,76,.05), transparent);
+  opacity: 0; transition: opacity .3s;
+}
+.ach:hover::before { opacity: 1; }
+.ach:hover { transform: translateX(5px) !important; }
+.ach.vis { opacity: 1; transform: translateX(0); }
+.ach-icon { font-size: 1.4rem; flex-shrink: 0; margin-top: 2px; }
+.ach-text h4 { font-size: .83rem; color: var(--gold2); margin-bottom: .3rem; letter-spacing: .04em; }
+.ach-text p { font-size: .77rem; color: var(--muted); line-height: 1.6; }
+
+/* EXPERIENCE */
+.exp-wrap { max-width: 1300px; margin: 0 auto; padding: 10rem 5rem; position: relative; z-index: 1; }
+.company-block {
+  display: grid; grid-template-columns: 200px 1fr; gap: 5rem;
+  margin-bottom: 6rem; opacity: 0; transform: translateY(28px);
+  transition: opacity .8s, transform .8s;
+}
+.company-block.vis { opacity: 1; transform: translateY(0); }
+.co-stick { position: sticky; top: 8rem; height: fit-content; }
+.co-badge {
+  width: 54px; height: 54px; background: var(--gold3);
+  border: 1px solid rgba(201,168,76,.25);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Playfair Display', serif; font-size: .9rem; color: var(--gold);
+  margin-bottom: 1rem;
+}
+.co-name { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: .3rem; }
+.co-dur { font-size: .68rem; color: var(--gold); letter-spacing: .1em; }
+
+.roles { display: flex; flex-direction: column; }
+.role {
+  display: grid; grid-template-columns: 140px 1fr; gap: 2.5rem;
+  padding: 2rem 0; border-bottom: 1px solid rgba(255,255,255,.05);
+  position: relative; cursor: default;
+}
+.role::after {
+  content: ''; position: absolute; left: -18px; top: 50%;
+  width: 0; height: 1px; background: var(--gold);
+  transition: width .3s; transform: translateY(-50%);
+}
+.role:hover::after { width: 10px; }
+.role-period { font-size: .7rem; color: var(--gold); letter-spacing: .06em; padding-top: 4px; line-height: 1.5; }
+.role-title { font-family: 'Playfair Display', serif; font-size: 1.12rem; margin-bottom: .6rem; }
+.role-desc { font-size: .83rem; line-height: 1.82; color: var(--muted); }
+
+/* EDUCATION */
+.edu-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+.edu-c {
+  padding: 2.5rem; background: rgba(255,255,255,.02);
+  border: 1px solid rgba(201,168,76,.1);
+  position: relative; overflow: hidden;
+  transition: all .4s cubic-bezier(.16,1,.3,1);
+  opacity: 0; transform: translateY(24px); cursor: default;
+}
+.edu-c.vis { opacity: 1; transform: translateY(0); }
+.edu-c::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(to right, var(--gold), transparent);
+  transform: scaleX(0); transform-origin: left; transition: transform .4s;
+}
+.edu-c:hover::after { transform: scaleX(1); }
+.edu-c:hover {
+  background: rgba(201,168,76,.05); border-color: rgba(201,168,76,.25);
+  transform: translateY(-6px); box-shadow: 0 30px 60px rgba(0,0,0,.5);
+}
+.edu-ico { font-size: 2rem; margin-bottom: 1.5rem; }
+.edu-deg { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 400; margin-bottom: .5rem; line-height: 1.3; }
+.edu-sch { font-size: .73rem; color: var(--gold); letter-spacing: .06em; margin-bottom: .4rem; }
+.edu-yr { font-size: .68rem; color: var(--muted); }
+
+/* CERTS */
+.certs-masonry { columns: 3; gap: .9rem; }
+.cert-c {
+  break-inside: avoid; display: flex; align-items: flex-start;
+  gap: .8rem; padding: 1rem 1.2rem;
+  background: rgba(255,255,255,.02); border: 1px solid rgba(201,168,76,.08);
+  margin-bottom: .9rem; transition: all .3s;
+  opacity: 0; transform: translateY(10px); cursor: default;
+}
+.cert-c.vis { opacity: 1; transform: translateY(0); }
+.cert-c:hover { background: rgba(201,168,76,.06); border-color: rgba(201,168,76,.25); transform: translateY(-2px); }
+.cert-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); margin-top: 6px; flex-shrink: 0; }
+.cert-n { font-size: .82rem; color: var(--white); margin-bottom: .2rem; }
+.cert-i { font-size: .67rem; color: var(--gold); }
+.cert-d { font-size: .63rem; color: var(--muted); margin-top: .15rem; }
+
+/* DOMAINS MARQUEE */
+.marquee-wrap { overflow: hidden; position: relative; z-index: 1; padding: 4rem 0 7rem; }
+.marquee-wrap::before, .marquee-wrap::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 200px; z-index: 2;
+}
+.marquee-wrap::before { left: 0; background: linear-gradient(to right, var(--bg), transparent); }
+.marquee-wrap::after  { right: 0; background: linear-gradient(to left, var(--bg), transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 24s linear infinite; }
+.m-item {
+  padding: .65rem 1.8rem; border: 1px solid rgba(201,168,76,.18);
+  font-size: .75rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted); white-space: nowrap; margin: 0 .5rem;
+  transition: all .3s; cursor: default;
+}
+.m-item:hover { color: var(--gold); border-color: var(--gold); background: var(--gold3); }
+
+/* FOOTER */
+footer {
+  position: relative; z-index: 1; text-align: center;
+  padding: 7rem 2rem 4rem; border-top: 1px solid rgba(201,168,76,.08); overflow: hidden;
+}
+.footer-glow {
+  position: absolute; width: 700px; height: 350px;
+  background: radial-gradient(ellipse, rgba(201,168,76,.07) 0%, transparent 70%);
+  left: 50%; top: 0; transform: translateX(-50%); pointer-events: none;
+}
+.footer-big {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 6vw, 5.5rem); font-weight: 400; color: var(--gold);
+  margin-bottom: .5rem;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity .8s, transform .8s;
+}
+.footer-big.vis { opacity: 1; transform: translateY(0); }
+.footer-role { font-size: .72rem; color: var(--muted); letter-spacing: .2em; text-transform: uppercase; margin-bottom: 2.5rem; opacity: 0; transition: opacity .8s .2s; }
+.footer-role.vis { opacity: 1; }
+.footer-link {
+  display: inline-flex; align-items: center; gap: .6rem;
+  padding: .7rem 2rem; border: 1px solid rgba(201,168,76,.3);
+  color: var(--gold); text-decoration: none; font-size: .7rem;
+  letter-spacing: .15em; text-transform: uppercase; transition: all .3s;
+}
+.footer-link:hover { background: var(--gold); color: var(--bg); }
+.footer-copy { margin-top: 3rem; font-size: .63rem; color: var(--dim); }
+
+/* KEYFRAMES */
+@keyframes charUp  { to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn  { to { opacity: 1; } }
+@keyframes fadeUp  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideUp { to { transform: translateY(0); } }
+@keyframes loadBar { to { width: 100%; } }
+@keyframes float   { 0%,100% { transform:translateX(-50%) translateY(0); } 50% { transform:translateX(-50%) translateY(8px); } }
+@keyframes scrollDrop {
+  0%   { transform: scaleY(0); transform-origin: top; }
+  50%  { transform: scaleY(1); transform-origin: top; }
+  51%  { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+@keyframes pulse  { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.6)} }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+@media(max-width:900px) {
+  .sw, .exp-wrap { padding: 5rem 1.5rem; }
+  nav { padding: 1.2rem 1.5rem; }
+  .nav-links { gap: 1.5rem; }
+  .about-grid, .edu-row { grid-template-columns: 1fr; gap: 3rem; }
+  .company-block { grid-template-columns: 1fr; gap: 2rem; }
+  .co-stick { position: static; }
+  .certs-masonry { columns: 1; }
+  .hero-stats { gap: 2rem; }
+  .role { grid-template-columns: 1fr; gap: .5rem; }
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-name" id="loader-name"></div>
+  <div class="loader-sub">Senior Director · Data &amp; AI · Capgemini</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+</div>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="progress"></div>
+<canvas id="bg-canvas"></canvas>
+
+<nav id="nav">
+  <div class="nav-logo">Srinivash Regupathi</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#certifications">Credentials</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg-word" id="hero-bg">SR</div>
+  <div class="hero-content">
+    <div class="hero-tag"><span class="tag-dot"></span>Bengaluru, India · Open Globally</div>
+    <h1 class="hero-name">
+      <span class="hero-line">Srinivash</span>
+      <span class="hero-line">Regupathi</span>
+    </h1>
+    <p class="hero-sub">Senior Director &nbsp;·&nbsp; Data &amp; AI Thought Leader &nbsp;·&nbsp; Large-Scale Transformation</p>
+    <div class="hero-stats">
+      <div class="hstat"><span class="hstat-n" data-target="25" data-suffix="+">0+</span><div class="hstat-l">Years Experience</div></div>
+      <div class="hstat"><span class="hstat-n" data-target="30" data-prefix="$" data-suffix="M">$0M</span><div class="hstat-l">Program Budget</div></div>
+      <div class="hstat"><span class="hstat-n" data-target="1200">0</span><div class="hstat-l">Peak Team Size</div></div>
+      <div class="hstat"><span class="hstat-n" data-target="20" data-suffix="+">0+</span><div class="hstat-l">Programs Led</div></div>
+    </div>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div><span>Scroll</span></div>
+</section>
+
+<!-- ABOUT -->
+<div class="sw" id="about">
+  <p class="s-label">Overview</p>
+  <h2 class="s-title"><span class="tl">Visionary Executive.</span><span class="tl" style="font-style:italic;color:var(--gold2)">Digital Transformer.</span></h2>
+  <div class="s-rule"></div>
+  <div class="about-grid">
+    <div>
+      <p class="about-lead">25+ years leading digital transformation, data engineering, and AI innovation at enterprise scale.</p>
+      <p class="about-body">Proven ability to lead large-scale, complex programs with budgets up to $30M, leveraging deep expertise in data engineering, analytics, and AI. Recognized for innovation, strategic thinking, and excellence in execution — bringing the best minds and practices together to solve the hardest challenges across industries.</p>
+      <div class="tags-wrap">
+        <span class="tag">Data Engineering</span><span class="tag">AI &amp; Analytics</span>
+        <span class="tag">AWS · Azure · GCP</span><span class="tag">Federated Data Mesh</span>
+        <span class="tag">DevOps / DataOps</span><span class="tag">Enterprise Data Mgmt</span>
+        <span class="tag">Agile / SAFe</span><span class="tag">Big Data</span>
+        <span class="tag">Stakeholder Mgmt</span><span class="tag">Change Management</span>
+      </div>
+    </div>
+    <div class="achieve-list">
+      <div class="ach"><div class="ach-icon">🏆</div><div class="ach-text"><h4>#1 IT Service Partner</h4><p>Achieved top Customer Satisfaction with 100% repeat business and wins in emerging areas.</p></div></div>
+      <div class="ach"><div class="ach-icon">⚡</div><div class="ach-text"><h4>60% Productivity Gain</h4><p>Pioneered Federated Data Mesh Framework — accelerating Data Product implementation by 60%.</p></div></div>
+      <div class="ach"><div class="ach-icon">📈</div><div class="ach-text"><h4>30% Delivery Efficiency</h4><p>Improved project efficiency, reduced operational costs by 20% via automation &amp; AI tooling.</p></div></div>
+      <div class="ach"><div class="ach-icon">👥</div><div class="ach-text"><h4>1,200 People Led</h4><p>Managed peak teams of 1,200 with meticulous execution and transformative thought leadership.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- DOMAINS MARQUEE -->
+<div class="marquee-wrap"><div class="marquee-track" id="marquee-track"></div></div>
+
+<!-- EXPERIENCE -->
+<div class="exp-wrap" id="experience">
+  <p class="s-label">Career Journey</p>
+  <h2 class="s-title"><span class="tl">Professional</span><span class="tl" style="font-style:italic;color:var(--gold2)">Experience</span></h2>
+  <div class="s-rule"></div>
+
+  <div class="company-block">
+    <div class="co-stick"><div class="co-badge">CAP</div><div class="co-name">Capgemini</div><div class="co-dur">16 Years</div></div>
+    <div class="roles">
+      <div class="role"><div class="role-period">May 2022 – Present</div><div><div class="role-title">Sr. Delivery Director – Data &amp; Analytics</div><div class="role-desc">Spearheading data engineering and analytics delivery for a major personal computing and printing customer, overseeing 20+ complex programs. Pioneered the Federated Data Mesh Framework, delivering 60% productivity gains in Data Product implementation.</div></div></div>
+      <div class="role"><div class="role-period">Jul 2021 – Present</div><div><div class="role-title">Senior Director</div><div class="role-desc">Practice Head for Enterprise Data Management — spanning Data Integration (Informatica, Talend, Ab Initio, DataStage, ODI), Data Virtualization, Data Strategy, DataOps, and Archival. Full accountability for Growth, Delivery, and Customer Delight.</div></div></div>
+      <div class="role"><div class="role-period">Jan 2017 – Oct 2021</div><div><div class="role-title">Director – Insights and Data</div><div class="role-desc">Led the first SAP–Bank collaboration for a Financial Service Data Platform. Managed 200+ employees for a Global Beverage Company. Drove cloud migrations across AWS, Azure, and Google across 7 countries and 11 portfolios.</div></div></div>
+      <div class="role"><div class="role-period">Jan 2015 – Dec 2016</div><div><div class="role-title">BI Program Manager</div><div class="role-desc">Led complex BI engagements across 7 entities, 11 portfolios, 7 countries for a Global Beverage Company. Enabled 100% portfolio growth over 3 years through transformation to Fixed Price and Managed Services models.</div></div></div>
+      <div class="role"><div class="role-period">Jan 2013 – Dec 2014</div><div><div class="role-title">BI Senior Manager + NA Retail &amp; CPG Lead</div><div class="role-desc">Managed multiple accounts across the NA region. Defined account mining strategy and created a culture of innovation to enable rapid adaptation across client teams.</div></div></div>
+      <div class="role"><div class="role-period">Apr 2010 – Dec 2012</div><div><div class="role-title">Delivery Manager – Global Beverage Company</div><div class="role-desc">Headed BI Engagement (50-strong team) for North America, building reusable components and removing role redundancy to generate 50–120% cost savings for Customers.</div></div></div>
+    </div>
+  </div>
+
+  <div class="company-block">
+    <div class="co-stick"><div class="co-badge">MS</div><div class="co-name">Mahindra Satyam</div><div class="co-dur">11 Yrs 10 Mos</div></div>
+    <div class="roles">
+      <div class="role"><div class="role-period">Feb 2008 – Apr 2010</div><div><div class="role-title">BI Manager – Tesco HSC</div><div class="role-desc">Achieved 15% increase in project delivery efficiency while decoupling Tesco's Product, Promotion, and Price data from legacy systems.</div></div></div>
+      <div class="role"><div class="role-period">Sep 2003 – Dec 2007</div><div><div class="role-title">BI Service Delivery Lead – WellPoint</div><div class="role-desc">Managed West Region large data warehouse operations covering membership, claims, capitation, provider, and revenue — delivering a 25% improvement in service quality.</div></div></div>
+      <div class="role"><div class="role-period">Jul 1998 – Sep 2003</div><div><div class="role-title">Project Lead / Developer – GE Consumer Finance</div><div class="role-desc">Led development across Switzerland and Austria — Oracle Forms, Pro*C, SQL; ADABAS-to-Oracle migration; OLTP performance tuning earning customer appreciation across multiple engagements.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- EDUCATION -->
+<div class="sw" id="education">
+  <p class="s-label">Academic Background</p>
+  <h2 class="s-title"><span class="tl">Education &amp;</span><span class="tl" style="font-style:italic;color:var(--gold2)">Formation</span></h2>
+  <div class="s-rule"></div>
+  <div class="edu-row">
+    <div class="edu-c"><div class="edu-ico">🎓</div><div class="edu-deg">Doctor of Business Administration — General Management</div><div class="edu-sch">Walsh College · Management for Executives</div><div class="edu-yr">Oct 2025 – Nov 2028</div></div>
+    <div class="edu-c"><div class="edu-ico">💻</div><div class="edu-deg">B.Tech, Computer Science</div><div class="edu-sch">Puducherry Technological University</div><div class="edu-yr">1994 – 1998</div></div>
+    <div class="edu-c"><div class="edu-ico">🏫</div><div class="edu-deg">Higher Secondary Education</div><div class="edu-sch">Petit Seminaire Higher Secondary School</div><div class="edu-yr">1982 – 1994</div></div>
+  </div>
+</div>
+
+<!-- CERTS -->
+<div class="sw" id="certifications">
+  <p class="s-label">Credentials</p>
+  <h2 class="s-title"><span class="tl">Licenses &amp;</span><span class="tl" style="font-style:italic;color:var(--gold2)">Certifications</span></h2>
+  <div class="s-rule"></div>
+  <div class="certs-masonry">
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Project Management Professional (PMP)</div><div class="cert-i">PMI</div><div class="cert-d">Jun 2006</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Leading SAFe</div><div class="cert-i">SAFe by Scaled Agile, Inc.</div><div class="cert-d">Apr 2021</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">AI Solution Architect</div><div class="cert-i">Capgemini</div><div class="cert-d">Oct 2021</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">MongoDB SI Architect</div><div class="cert-i">MongoDB</div><div class="cert-d">Sep 2025</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Google Cloud Storage</div><div class="cert-i">Google</div><div class="cert-d">Oct 2015</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Google BigQuery</div><div class="cert-i">Google</div><div class="cert-d">Sep 2015</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Oracle Certified Associate</div><div class="cert-i">Oracle</div><div class="cert-d">Apr 2004</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Lotus Certified Specialist</div><div class="cert-i">IBM Domino</div><div class="cert-d">Jun 2002</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Teradata Basics</div><div class="cert-i">Teradata</div><div class="cert-d">Aug 2007</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Executive Presence</div><div class="cert-i">Coursera</div><div class="cert-d">Jan 2026</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Art &amp; Science of Self Leadership</div><div class="cert-i">S.P. Jain Institute of Management</div><div class="cert-d">Jan 2026</div></div></div>
+    <div class="cert-c"><div class="cert-dot"></div><div><div class="cert-n">Accounting in 60 Minutes</div><div class="cert-i">Udemy</div><div class="cert-d">Feb 2026</div></div></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-glow"></div>
+  <div class="footer-big">Srinivash Regupathi</div>
+  <div class="footer-role">Senior Director · Data &amp; AI · Capgemini · Bengaluru, India</div>
+  <a href="https://www.linkedin.com/in/srinivash-regupathi/" target="_blank" class="footer-link">
+    LinkedIn Profile <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 6h10M6 1l5 5-5 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+  <div class="footer-copy">© 2026 Srinivash Regupathi</div>
+</footer>
+
+<script>
+/* ── LOADER ── */
+const loaderEl = document.getElementById('loader-name');
+"Srinivash Regupathi".split('').forEach((c,i) => {
+  const s = document.createElement('span');
+  s.textContent = c === ' ' ? '\u00A0' : c;
+  s.style.animationDelay = (i * 0.07) + 's';
+  loaderEl.appendChild(s);
+});
+setTimeout(() => {
+  document.getElementById('loader').classList.add('gone');
+  runCounters();
+}, 2200);
+
+/* ── CURSOR ── */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e => {
+  mx=e.clientX; my=e.clientY;
+  cur.style.left=mx+'px'; cur.style.top=my+'px';
+});
+(function ringLoop(){
+  rx+=(mx-rx)*.1; ry+=(my-ry)*.1;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(ringLoop);
+})();
+document.querySelectorAll('a,.ach,.tag,.edu-c,.cert-c,.m-item').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cur.style.width='16px'; cur.style.height='16px'; ring.style.width='54px'; ring.style.height='54px'; });
+  el.addEventListener('mouseleave',()=>{ cur.style.width='8px'; cur.style.height='8px'; ring.style.width='36px'; ring.style.height='36px'; });
+});
+
+/* ── CANVAS ── */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width=innerWidth; canvas.height=innerHeight; }
+addEventListener('resize',resize); resize();
+const pts = Array.from({length:90},()=>({
+  x:Math.random()*canvas.width, y:Math.random()*canvas.height,
+  vx:(Math.random()-.5)*.22, vy:(Math.random()-.5)*.22,
+  r:Math.random()*1.3+.2, a:Math.random()*.38+.08
+}));
+(function drawCanvas(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pts.forEach(p=>{
+    p.x=(p.x+p.vx+canvas.width)%canvas.width;
+    p.y=(p.y+p.vy+canvas.height)%canvas.height;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(201,168,76,${p.a})`; ctx.fill();
+  });
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x, dy=pts[i].y-pts[j].y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d<95){ ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y);
+      ctx.strokeStyle=`rgba(201,168,76,${.06*(1-d/95)})`; ctx.lineWidth=.5; ctx.stroke(); }
+  }
+  requestAnimationFrame(drawCanvas);
+})();
+
+/* ── SCROLL ── */
+const heroBg = document.getElementById('hero-bg');
+addEventListener('scroll',()=>{
+  const sy=scrollY;
+  if(heroBg) heroBg.style.transform=`translate(-50%,calc(-50% + ${sy*.28}px)) scale(${1+sy*.0002})`;
+  document.getElementById('progress').style.width=(sy/(document.documentElement.scrollHeight-innerHeight)*100)+'%';
+  document.getElementById('nav').classList.toggle('scrolled',sy>60);
+});
+
+/* ── INTERSECTION OBSERVER ── */
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('vis'); });
+},{threshold:.12});
+document.querySelectorAll('.s-label,.s-title,.s-rule,.about-lead,.about-body,.company-block,.edu-c,.cert-c,.footer-big,.footer-role').forEach(el=>io.observe(el));
+
+// Tags stagger
+const allTags=document.querySelectorAll('.tags-wrap .tag');
+const tagIO=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ allTags.forEach((t,i)=>setTimeout(()=>t.classList.add('vis'),i*55)); tagIO.disconnect(); }});
+},{threshold:.1});
+if(allTags.length) tagIO.observe(allTags[0].parentElement);
+
+// Ach stagger
+const allAch=document.querySelectorAll('.ach');
+const achIO=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ allAch.forEach((a,i)=>setTimeout(()=>a.classList.add('vis'),i*110)); achIO.disconnect(); }});
+},{threshold:.1});
+if(allAch.length) achIO.observe(allAch[0].parentElement);
+
+document.querySelectorAll('.edu-c').forEach((c,i)=>c.style.transitionDelay=`${i*.13}s`);
+document.querySelectorAll('.cert-c').forEach((c,i)=>c.style.transitionDelay=`${i*.04}s`);
+
+/* ── COUNTERS ── */
+function runCounters(){
+  document.querySelectorAll('.hstat-n').forEach(el=>{
+    const target=+el.dataset.target, pre=el.dataset.prefix||'', suf=el.dataset.suffix||'';
+    const t0=performance.now(), dur=1700;
+    const ease=t=>1-Math.pow(1-t,3);
+    (function step(now){
+      const p=Math.min((now-t0)/dur,1);
+      el.textContent=pre+Math.floor(ease(p)*target)+suf;
+      if(p<1) requestAnimationFrame(step);
+    })(performance.now());
+  });
+}
+
+/* ── MARQUEE ── */
+const domains=['Automotive','Technology','Retail & CPG','Beverage','Managed Healthcare','Finance & Banking','Supply Chain','Data & AI','Cloud Platforms','Enterprise Architecture','Digital Transformation','Global Programs'];
+const track=document.getElementById('marquee-track');
+[...domains,...domains].forEach(d=>{
+  const el=document.createElement('div'); el.className='m-item'; el.textContent=d; track.appendChild(el);
+});
+</script>
+</body>
+</html>
